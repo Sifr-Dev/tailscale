@@ -1244,7 +1244,10 @@ func (b *LocalBackend) addTailscaleIdentityHeaders(r *httputil.ProxyRequest) {
 		r.Out.Header.Set("Tailscale-Funnel-Request", "?1")
 		return
 	}
-	node, user, ok := b.WhoIs("tcp", c.SrcAddr)
+	// Only tailnet nodes have identity headers. Passing port 0 to WhoIs skips
+	// the proxymap retry loop, which sleeps for about 180ms per request, while
+	// still unmapping IPv4-mapped IPv6 addresses.
+	node, user, ok := b.WhoIs("tcp", netip.AddrPortFrom(c.SrcAddr.Addr(), 0))
 	if !ok {
 		return // traffic from outside of Tailnet (funneled or local machine)
 	}

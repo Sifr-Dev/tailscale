@@ -801,6 +801,18 @@ func TestServeHTTPProxyHeaders(t *testing.T) {
 			},
 		},
 		{
+			name:  "request-from-user-within-tailnet-ipv4-mapped-ipv6",
+			srcIP: "::ffff:100.150.151.152",
+			wantHeaders: []headerCheck{
+				{"X-Forwarded-Proto", "https"},
+				{"X-Forwarded-For", "::ffff:100.150.151.152"},
+				{"Tailscale-User-Login", "someone@example.com"},
+				{"Tailscale-User-Name", "Some One"},
+				{"Tailscale-User-Profile-Pic", "https://example.com/photo.jpg"},
+				{"Tailscale-Headers-Info", "https://tailscale.com/s/serve-headers"},
+			},
+		},
+		{
 			name:  "request-from-tagged-node-within-tailnet",
 			srcIP: "100.150.151.153",
 			wantHeaders: []headerCheck{
@@ -835,7 +847,7 @@ func TestServeHTTPProxyHeaders(t *testing.T) {
 			}
 			req = req.WithContext(serveHTTPContextKey.WithValue(req.Context(), &serveHTTPContext{
 				DestPort: 443,
-				SrcAddr:  netip.MustParseAddrPort(tt.srcIP + ":1234"), // random src port for tests
+				SrcAddr:  netip.AddrPortFrom(netip.MustParseAddr(tt.srcIP), 1234), // random src port for tests
 			}))
 
 			w := httptest.NewRecorder()
